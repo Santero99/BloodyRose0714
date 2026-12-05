@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121214">
+<title>NWdigital</title>
+<style>
+:root{--bg:#121214;--card:#1c1c20;--line:#2c2c33;--or:#f47b20;--tx:#f5f5f5;--mu:#9a9aa5}
+*{box-sizing:border-box;margin:0}
+body{background:#050506;color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center;min-height:100vh}
+#app{width:100%;max-width:480px;min-height:100vh;background:var(--bg);position:relative;padding-bottom:84px}
+.logo{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;font-size:32px;color:var(--or);letter-spacing:-1px}
+.logo b{color:var(--or)}.logo svg{width:44px;height:44px}
+.pad{padding:20px}
+h1{font-size:24px}h2{font-size:18px;margin:22px 0 10px}
+.mu{color:var(--mu);font-size:14px;line-height:1.5}
+.btn{display:block;width:100%;padding:16px;border-radius:14px;border:2px solid var(--or);background:none;color:var(--or);font-size:17px;font-weight:700;text-align:center;cursor:pointer;margin-top:12px;text-decoration:none}
+.btn.p{background:var(--or);color:#111}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:26px;margin:4px 0}.stat small{color:var(--or)}
+.svc{text-align:center;font-size:13px;cursor:pointer;padding:16px 6px}.svc i{display:block;font-style:normal;font-size:26px;margin-bottom:6px}
+.hero{display:flex;justify-content:center;font-size:90px;margin:20px 0}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.item{cursor:pointer;margin-bottom:10px}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0}.bar div{height:100%;background:var(--or)}
+.tag{border:1px solid var(--or);color:var(--or);border-radius:10px;padding:4px 10px;font-size:13px;white-space:nowrap}
+nav{position:fixed;bottom:0;width:100%;max-width:480px;display:flex;background:#17171a;border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav a{flex:1;text-align:center;color:var(--mu);font-size:12px;text-decoration:none}nav a i{display:block;font-style:normal;font-size:22px}nav a.on{color:var(--or)}
+input,select,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px;margin-top:8px;font-family:inherit}
+.task{display:flex;gap:10px;padding:8px 0;cursor:pointer}.chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--or);display:grid;place-items:center;font-size:13px;color:#111;flex:none}.chk.d{background:var(--or)}
+.back{background:none;border:0;color:var(--or);font-size:26px;cursor:pointer}
+.fab{position:fixed;bottom:90px;right:max(16px,calc(50% - 224px));width:58px;height:58px;border-radius:50%;background:#2a1706;border:2px solid var(--or);font-size:28px;box-shadow:0 0 18px #f47b2088;cursor:pointer;z-index:5}
+#chat{position:fixed;inset:0;background:#000a;display:none;justify-content:center;align-items:flex-end;z-index:10}
+#chat.open{display:flex}
+.sheet{width:100%;max-width:480px;height:80vh;background:var(--bg);border-radius:20px 20px 0 0;display:flex;flex-direction:column}
+.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:82%;padding:10px 14px;border-radius:14px;line-height:1.4;font-size:15px}.m.b{background:var(--card);align-self:flex-start}.m.u{background:var(--or);color:#111;align-self:flex-end}
+.send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.send input{margin:0}.send button{width:60px;border-radius:12px;border:0;background:var(--or);font-size:20px}
+canvas{width:100%;height:110px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="chat"><div class="sheet"><div class="row pad" style="padding-bottom:8px"><b>✨ Assistente NWdigital</b><button class="back" onclick="chat(0)">✕</button></div><div class="msgs" id="msgs"></div><form class="send" id="cf"><input id="ci" placeholder="Pergunta à IA…" autocomplete="off"><button>➤</button></form></div></div>
+<script>
+const LOGO=`<div class="logo"><svg viewBox="0 0 44 44" fill="none" stroke="#f47b20" stroke-width="3"><path d="M6 38 18 8l8 16M18 8l20 8M26 24l12-8M26 24l-4 14M38 16v18"/><circle cx="18" cy="8" r="3" fill="#f47b20"/><circle cx="38" cy="16" r="3" fill="#f47b20"/><circle cx="26" cy="24" r="3" fill="#f47b20"/></svg><span>NW<span style="font-weight:500">digital</span></span></div>`;
+const S=JSON.parse(localStorage.nw||'null')||{user:null,clients:[
+{id:1,n:'Boutique Moda',e:'Retalho',c:'Maputo'},{id:2,n:'Café Tropical',e:'Restauração',c:'Matola'},{id:3,n:'Savana Tours',e:'Turismo',c:'Beira'}],
+projects:[
+{id:1,t:'Website Loja Online',c:1,p:75,d:'15 Dez 2026',b:45000,desc:'Desenvolvimento de e-commerce completo para a Boutique Moda, incluindo catálogo de produtos, carrinho, integração de pagamentos via MPesa e cartão, responsivo e otimizado para vendas online.',tasks:[['Design aprovado',1],['Página inicial',1],['Carrinho de compras',1],['Pagamento',1],['Testes e lançamento',0]]},
+{id:2,t:'App de Reservas',c:3,p:40,d:'28 Fev 2027',b:80000,desc:'Aplicação móvel para reservas de tours e safaris com pagamento local.',tasks:[['Protótipo',1],['Login',1],['Reservas',0],['Pagamentos',0]]},
+{id:3,t:'Campanha Maputo',c:2,p:90,d:'10 Dez 2026',b:18000,desc:'Campanha de marketing digital em redes sociais para o Café Tropical.',tasks:[['Estratégia',1],['Criativos',1],['Anúncios',1],['Relatório final',0]]}]};
+const save=()=>localStorage.nw=JSON.stringify(S);
+const $=s=>document.querySelector(s),app=$('#app');
+const mt=n=>n.toLocaleString('pt-PT').replace(/\u00a0/g,'.')+' MT';
+const cl=id=>S.clients.find(c=>c.id==id)||{n:'—'};
+const nav=a=>`<nav>${[['home','🏠','Home'],['projetos','📁','Projetos'],['clientes','👥','Clientes'],['perfil','👤','Perfil']].map(([h,i,t])=>`<a href="#/${h}" class="${a==h?'on':''}"><i>${i}</i>${t}</a>`).join('')}</nav><button class="fab" onclick="chat(1)">🤖</button>`;
+const SV=[['🖥️','Criação de Websites'],['📱','Apps'],['📣','Marketing Digital'],['🔗','Gestão de Redes Sociais'],['🔍','SEO'],['✨','Consultoria']];
+const V={
+welcome:()=>`<div class="pad" style="padding-top:40px">${LOGO}<h1 style="text-align:center;margin-top:30px">Bem-vindo à NWdigital</h1><p class="mu" style="text-align:center;margin-top:10px">A tua empresa digital online em Moçambique. Criamos websites, apps e marketing que fazem o teu negócio crescer.</p><div class="hero">👩‍💻📱📣</div><div style="text-align:center"><span class="tag">✨ Assistente de IA incluído</span></div><a class="btn p" href="#/entrar" style="margin-top:24px">Começar Agora</a><a class="btn" href="#/entrar">Já tenho conta · Entrar</a></div>`,
+entrar:()=>`<div class="pad" style="padding-top:40px">${LOGO}<h2>Entrar</h2><form id="lf"><input id="ln" placeholder="O teu nome" required><input type="email" placeholder="Email" required><input type="password" placeholder="Palavra-passe" required><button class="btn p">Entrar</button></form></div>`,
+home:()=>`<div class="pad">${LOGO}<p style="text-align:center;font-weight:700;margin-top:6px">Olá, ${S.user||'Bem-vindo'}!</p><p class="mu" style="text-align:center">Dashboard · Moçambique</p>
+<h2>Resumo</h2><div class="grid"><div class="card stat"><span class="mu">👥 Clientes</span><b>${S.clients.length+125}</b><small>+12 este mês</small></div><div class="card stat"><span class="mu">📂 Projetos</span><b>${S.projects.length+39}</b><small>+${S.projects.length+2} ativos</small></div><div class="card stat"><span class="mu">📊 Crescimento</span><b>+24%</b><small style="color:var(--mu)">vs. mês anterior</small></div></div>
+<h2>Serviços Digitais</h2><div class="grid">${SV.map(([i,t])=>`<div class="card svc" onclick="chat(1,'Fala-me sobre o serviço de ${t}')"><i>${i}</i>${t}</div>`).join('')}</div>
+<h2>Desempenho</h2><div class="card"><span class="mu">Crescimento Mensal</span><canvas id="cv" width="400" height="110"></canvas></div>
+<div class="row" style="margin-top:14px"><a class="btn p" href="#/novo">Novo Projeto</a><a class="btn" href="#/projetos">Ver Relatórios</a></div></div>${nav('home')}`,
+projetos:()=>`<div class="pad"><h1>Projetos</h1><div style="margin-top:16px">${S.projects.map(p=>`<div class="card item" onclick="location.hash='#/projeto/${p.id}'"><div class="row"><b>${p.t}</b><span class="tag">${p.p}%</span></div><div class="mu">${cl(p.c).n} · ${p.d}</div><div class="bar"><div style="width:${p.p}%"></div></div></div>`).join('')}</div><a class="btn p" href="#/novo">+ Novo Projeto</a></div>${nav('projetos')}`,
+projeto:id=>{const p=S.projects.find(x=>x.id==id);if(!p)return V.projetos();return`<div class="pad"><div class="row"><button class="back" onclick="history.back()">‹</button><h1 style="font-size:20px">${p.t}</h1><span style="width:26px"></span></div>
+<div class="row" style="margin-top:16px"><div class="card" style="flex:1">👤 Cliente:<br><b>${cl(p.c).n}</b></div><span class="tag">Em Andamento ${p.p}%</span></div><div class="bar"><div style="width:${p.p}%"></div></div>
+<div class="row"><div class="card" style="flex:1">📅 Prazo<br><b>${p.d}</b></div><div class="card" style="flex:1">💵 Orçamento<br><b>${mt(p.b)}</b></div></div>
+<h2>Descrição</h2><p class="mu">${p.desc}</p><h2>Tarefas</h2><div class="card">${p.tasks.map((t,i)=>`<div class="task" onclick="tg(${p.id},${i})"><span class="chk ${t[1]?'d':''}">${t[1]?'✓':''}</span>${t[0]}</div>`).join('')}</div>
+<button class="btn p" onclick="chat(1,'Resume o projeto ${p.t}')">✨ Falar com Assistente de IA</button><a class="btn" href="https://wa.me/258840000000" target="_blank">💬 Contactar Equipa</a></div>${nav('projetos')}`},
+novo:()=>`<div class="pad"><div class="row"><button class="back" onclick="history.back()">‹</button><h1 style="font-size:20px">Novo Projeto</h1><span style="width:26px"></span></div><form id="pf"><input id="pt" placeholder="Nome do projeto" required><select id="pc">${S.clients.map(c=>`<option value="${c.id}">${c.n}</option>`).join('')}</select><input id="pd" placeholder="Prazo (ex: 30 Jan 2027)" required><input id="pb" type="number" placeholder="Orçamento (MT)" required><textarea id="pe" rows="4" placeholder="Descrição"></textarea><button class="btn p">Criar projeto</button></form></div>${nav('projetos')}`,
+clientes:()=>`<div class="pad"><h1>Clientes</h1><div style="margin-top:16px">${S.clients.map(c=>`<div class="card item"><b>${c.n}</b><div class="mu">${c.e} · ${c.c} · ${S.projects.filter(p=>p.c==c.id).length} projeto(s)</div></div>`).join('')}</div><form id="cf2"><h2>Novo cliente</h2><input id="cn" placeholder="Nome da empresa" required><input id="cc" placeholder="Cidade"><button class="btn p">Adicionar</button></form></div>${nav('clientes')}`,
+perfil:()=>`<div class="pad"><h1>Perfil</h1><div class="card" style="margin-top:16px"><div class="hero" style="margin:0;font-size:50px">👤</div><p style="text-align:center"><b>${S.user||'Visitante'}</b></p><p class="mu" style="text-align:center">NWdigital · Moçambique</p></div><button class="btn" onclick="S.user=null;save();location.hash='#/'">Sair</button></div>${nav('perfil')}`};
+function route(){let[,r,a]=(location.hash||'#/').split('/');
+ if(!S.user&&r!=='entrar')r='';
+ const v=!r?(S.user?'home':'welcome'):r;
+ if(S.user&&!r){location.hash='#/home';return}
+ app.innerHTML=(V[v]||V.home)(a);scrollTo(0,0);bind(v)}
+function bind(v){
+ if(v=='entrar')$('#lf').onsubmit=e=>{e.preventDefault();S.user=$('#ln').value;save();location.hash='#/home'};
+ if(v=='novo')$('#pf').onsubmit=e=>{e.preventDefault();S.projects.unshift({id:Date.now(),t:$('#pt').value,c:+$('#pc').value,p:0,d:$('#pd').value,b:+$('#pb').value,desc:$('#pe').value||'Sem descrição.',tasks:[['Briefing',0],['Execução',0],['Entrega',0]]});save();location.hash='#/projetos'};
+ if(v=='clientes')$('#cf2').onsubmit=e=>{e.preventDefault();S.clients.push({id:Date.now(),n:$('#cn').value,e:'Novo',c:$('#cc').value||'—'});save();route()};
+ if(v=='home'){const c=$('#cv'),x=c.getContext('2d'),d=[20,28,24,38,34,50,62];x.strokeStyle='#f47b20';x.lineWidth=3;x.beginPath();d.forEach((y,i)=>{const X=10+i*63,Y=100-y;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();x.fillStyle='#f47b20';d.forEach((y,i)=>{x.beginPath();x.arc(10+i*63,100-y,4,0,7);x.fill()})}}
+function tg(p,i){const P=S.projects.find(x=>x.id==p);P.tasks[i][1]^=1;P.p=Math.round(P.tasks.filter(t=>t[1]).length/P.tasks.length*100);save();route()}
+const msgs=$('#msgs');
+function add(t,c){const d=document.createElement('div');d.className='m '+c;d.textContent=t;msgs.append(d);msgs.scrollTop=1e9}
+function chat(o,q){$('#chat').classList.toggle('open',!!o);if(o&&!msgs.children.length)add('Olá! Sou o assistente da NWdigital. Pergunta-me sobre serviços, projetos ou preços.','b');if(q)ask(q);else if(o)$('#ci').focus()}
+function reply(q){q=q.toLowerCase();
+ if(/projeto|resume/.test(q)){const a=S.projects;return`Tens ${a.length} projetos: ${a.map(p=>p.t+' ('+p.p+'%)').join(', ')}.`}
+ if(/pre[çc]o|or[çc]amento|custo/.test(q))return'Websites a partir de 25.000 MT, apps a partir de 60.000 MT e marketing mensal a partir de 8.000 MT. Contacta a equipa para um orçamento à medida.';
+ if(/website|site/.test(q))return'Criamos websites e lojas online responsivos, com pagamentos via MPesa, eMola e cartão.';
+ if(/app/.test(q))return'Desenvolvemos apps móveis para Android e iOS, do protótipo ao lançamento.';
+ if(/seo/.test(q))return'O SEO coloca o teu negócio no topo do Google em Moçambique: palavras-chave, conteúdo e velocidade do site.';
+ if(/marketing|redes|social/.test(q))return'Planeamos campanhas e gerimos as tuas redes sociais com relatórios mensais de resultados.';
+ return'Posso ajudar com websites, apps, marketing, SEO e o estado dos teus projetos. O que queres saber?'}
+function ask(q){add(q,'u');setTimeout(()=>add(reply(q),'b'),500)}
+$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value.trim();if(v){$('#ci').value='';ask(v)}};
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
